@@ -4050,6 +4050,7 @@ function actCmp(){
     ["reg","Acogido al 107 LIR (0% a la ganancia desde 2027)",ws(function(x){return x.reg;}),pws(function(f){return f.reg;}),1,"p0"],
     ["dur","Duración (sensibilidad a tasas)",wa(function(x){return x.dur;}),pw(function(f){return f.dur;}),0,"y"],
     ["nf","Diversificación (fondos · administradoras)",L.length,s.length,0,"n"]];
+  var OV=Q.actOv||{};R.forEach(function(r){var o=OV[r[0]];if(!o)return;if(o.a!=null){r[2]=o.a;r.ovA=1;}if(o.p!=null){r[3]=o.p;r.ovP=1;}});
   R=R.filter(function(r){return ok(r[2])||ok(r[3]);});
   R.forEach(function(r){r.win=r[4]&&ok(r[2])&&ok(r[3])?(r[4]>0?r[3]-r[2]>0.00005:r[2]-r[3]>0.00005):false;r.lose=r[4]&&ok(r[2])&&ok(r[3])?(r[4]>0?r[2]-r[3]>0.00005:r[3]-r[2]>0.00005):false;});
   var nf=R.filter(function(r){return r[0]==="nf";})[0];if(nf){nf.txtA=L.length+(L.length===1?" fondo":" fondos")+(aAdm.length?" · "+aAdm.length+(aAdm.length===1?" adm.":" adm."):"");nf.txtP=s.length+(s.length===1?" fondo":" fondos")+(pAdm.length?" · "+pAdm.length+" adm.":"");}
@@ -4080,7 +4081,33 @@ function actBars(rows,o){o=o||{};var mx=Math.max.apply(null,[0.0001].concat(rows
     rows.map(function(r){var d=r.p-r.a;function b(v,c){return '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:'+Math.round(h/5)+'px;background:#ECEEF1;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:'+Math.min(100,v*100)+'%;background:'+c+'"></div></div><b style="width:52px;text-align:right;font-size:'+fs+'px;color:'+(c==="#E9454E"?"#E9454E":"#222D37")+'">'+pctTxt(v,1)+'</b></div>';}
       return '<div style="display:grid;grid-template-columns:'+(o.lw||'34%')+' 1fr 1fr 74px;column-gap:16px;align-items:center;min-height:'+h+'px;border-bottom:1px solid #E6E9EC;font-size:'+fs+'px"><div style="font-weight:700">'+esc(r.n)+'</div>'+b(r.a,"#8A93A6")+b(r.p,"#E9454E")+'<div style="text-align:right;font-weight:700;color:'+(Math.abs(d)<0.0005?"#8A93A6":"#222D37")+'">'+(Math.abs(d)<0.0005?"=":(d>0?"+":"−")+pctTxt(Math.abs(d),1).replace("%"," pp"))+'</div></div>';}).join("");}
 
-/* ---------- sección en la página ---------- */
+/* ---------- sección en la página (todo valor editable) ---------- */
+var AEDS=null;
+(function(){var st=document.createElement("style");st.textContent="#pgAct table.tacf{width:100%;table-layout:fixed}#pgAct table.tacf th{font-size:9.5px;letter-spacing:1.1px;padding:8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pgAct table.tacf td{padding:9px 5px;font-size:12.5px;white-space:nowrap}#pgAct table.tacf td:first-child,#pgAct table.tacf td:nth-child(2){white-space:normal}#pgAct table.tacf td:first-child b{font-size:13px}#pgAct table.tacf .edb{padding:2px 7px;font-size:11px;gap:3px}#pgAct table.tacf .edm{width:16px;height:16px;margin-left:1px}#pgAct .aev{white-space:nowrap}";document.head.appendChild(st);})();
+var AFLD={n:["Nombre del fondo","t"],cls:["Clase de activo","c"],w:["Peso en la cartera actual","p"],ytd:["Rentabilidad YTD","p"],r12:["Rentabilidad 12 meses","p"],r25:["Rentabilidad 2025","p"],r3:["Rentabilidad 3 años","p"],tac:["Tasa anual de costos (TAC)","p"],uf:["Exposición a UF","p"],dur:["Duración","y"],liq:["Plazo de rescate","t"],reg:["Régimen tributario","r"]};
+function actGet(x,k){if(k==="r12")return x.ret?x.ret[4]:null;if(k==="r3")return x.ret?x.ret[6]:null;if(k==="ytd")return x.ytd!=null?x.ytd:(x.ret?x.ret[0]:null);return x[k];}
+function actPut(x,k,v){
+  x.ed=x.ed||{};x.orig=x.orig||{};
+  if(!(k in x.orig))x.orig[k]=JSON.parse(JSON.stringify({v:k==="r12"||k==="r3"?(x.ret||[])[k==="r12"?4:6]:k==="ytd"?[x.ytd,(x.ret||[])[0]]:k==="liq"?[x.liq,x.l1]:x[k]})).v;
+  function setR(p,val){x.ret=Array.isArray(x.ret)?x.ret:[];while(x.ret.length<7)x.ret.push(null);x.ret[p]=val;}
+  if(v===undefined){/* restaurar el dato de la ficha */
+    var o=x.orig[k];
+    if(k==="r12")setR(4,o);else if(k==="r3")setR(6,o);else if(k==="ytd"){x.ytd=o?o[0]:null;setR(0,o?o[1]:null);}
+    else if(k==="liq"){x.liq=o?o[0]:"";x.l1=o?o[1]:0;}else x[k]=o;
+    delete x.ed[k];delete x.orig[k];return;}
+  if(k==="r12")setR(4,v);else if(k==="r3")setR(6,v);else if(k==="ytd"){x.ytd=v;setR(0,v);}
+  else if(k==="liq"){x.liq=v;var mt=String(v).replace(/\s+/g,"").match(/T\+(\d+)/i);x.l1=mt&&+mt[1]<=1?1:(/diari|inmediat|T\+0/i.test(v)?1:0);}
+  else if(k==="reg"){x.reg=v?1:0;}
+  else x[k]=v;
+  if(k==="w")ACTALL().forEach(function(a){a.wm=1;});
+  x.ed[k]=1;}
+function aeb(attrs,html,has,edited,title){
+  return has?'<span class="aev">'+html+'</span><button type="button" class="edm'+(edited?'':' idle')+'" '+attrs+' title="'+(edited?'Dato ingresado manualmente: clic para modificar':title||'Editar este dato')+'">'+PEN+'</button>'
+            :'<button type="button" class="edb" '+attrs+' title="Dato no disponible: clic para ingresarlo">N/D'+PEN+'</button>';}
+function aF(x,k,html){var v=actGet(x,k),has=!miss(v);
+  return aeb('data-aed="f" data-ak="'+esc(x.key)+'" data-k="'+k+'"',html,has||k==="reg"||k==="w",x.ed&&x.ed[k]);}
+function aC(r,side){if(r[0]==="nf")return esc(actFmt(r,side?r[3]:r[2],side));var v=side?r[3]:r[2],has=!(v===null||v===undefined||isNaN(v));
+  return aeb('data-aed="c" data-k="'+r[0]+'" data-s="'+(side?"p":"a")+'"',side?'<b>'+esc(actFmt(r,v,1))+'</b>':esc(actFmt(r,v,0)),has,side?r.ovP:r.ovA);}
 function updateAct(){
   var sec=$("pgAct");if(!sec)return;var C=actCmp();
   if(!C){sec.hidden=true;sec.style.display="none";var nv=$("navAct");if(nv)nv.style.display="none";return;}
@@ -4090,14 +4117,58 @@ function updateAct(){
   if(r12&&C.ok(r12[2])&&C.ok(r12[3]))cards.push(["Rentabilidad 12 meses",(r12[3]-r12[2]>=0?"+":"−")+pctTxt(Math.abs(r12[3]-r12[2]),2).replace("%"," pp"),mo?(r12[3]-r12[2]>=0?"+":"−")+CLPF(Math.abs(mo*(r12[3]-r12[2])))+" en 12 meses sobre "+CLPF(mo):"propuesta vs cartera actual",r12.win]);
   if(tac&&C.ok(tac[2])&&C.ok(tac[3]))cards.push(["Costo anual (TAC)",(tac[3]-tac[2]<=0?"−":"+")+pctTxt(Math.abs(tac[3]-tac[2]),2).replace("%"," pp"),mo?(tac.win?"ahorro de ":"mayor costo de ")+CLPF(Math.abs(mo*(tac[2]-tac[3])))+" al año":"propuesta vs cartera actual",tac.win]);
   cards.push(["Criterios a favor",C.wins+" de "+C.cmp,"la propuesta supera a la cartera actual",C.wins>=C.cmp/2]);
-  $("actBox").innerHTML='<div class="st" style="margin-top:6px">Cartera actual del prospecto<small>según las fichas cargadas</small></div>'+
-    '<table class="tact"><thead><tr><th>Fondo</th><th>Clase</th><th>Peso</th><th>YTD</th><th>12 meses</th><th>2025</th><th>TAC</th><th>Rescate</th></tr></thead><tbody>'+
-    C.L.map(function(x,k){return '<tr><td><b>'+esc(x.n)+'</b><br><small>'+esc(x.s)+'</small></td><td>'+esc(clsName(x.cls))+'</td><td>'+pctTxt(C.W[k],1)+'</td><td>'+(x.ytd!=null?pctTxt(x.ytd,2):"N/D")+'</td><td>'+(x.ret&&x.ret[4]!=null?pctTxt(x.ret[4],2):"N/D")+'</td><td>'+(x.r25!=null?pctTxt(x.r25,2):"N/D")+'</td><td>'+(x.tac!=null?pctTxt(x.tac,2):"N/D")+'</td><td>'+esc(x.liq||"N/D")+'</td></tr>';}).join("")+'</tbody></table>'+
+  $("actBox").innerHTML='<div class="st" style="margin-top:6px">Cartera actual del prospecto<small>según las fichas cargadas · haz clic en el lápiz para editar cualquier dato</small></div>'+
+    '<table class="tact tacf"><colgroup><col style="width:22%"><col style="width:10%"><col span="9"></colgroup><thead><tr><th>Fondo</th><th>Clase</th><th>Peso</th><th>YTD</th><th>12 meses</th><th>2025</th><th>3 años</th><th>TAC</th><th>Exp. UF</th><th>Rescate</th><th>Régimen</th></tr></thead><tbody>'+
+    C.L.map(function(x,k){return '<tr><td>'+aF(x,"n",'<b>'+esc(x.n)+'</b>')+'<br><small>'+esc(x.s)+'</small></td><td>'+aF(x,"cls",esc(clsName(x.cls)))+'</td><td>'+aF(x,"w",pctTxt(C.W[k],1))+'</td><td>'+aF(x,"ytd",pctTxt(actGet(x,"ytd"),2))+'</td><td>'+aF(x,"r12",pctTxt(actGet(x,"r12"),2))+'</td><td>'+aF(x,"r25",pctTxt(x.r25,2))+'</td><td>'+aF(x,"r3",pctTxt(actGet(x,"r3"),2))+'</td><td>'+aF(x,"tac",pctTxt(x.tac,2))+'</td><td>'+aF(x,"uf",pctTxt(x.uf,1))+'</td><td>'+aF(x,"liq",esc(x.liq||""))+'</td><td>'+aF(x,"reg",x.reg?"Art. 107":"Art. 108")+'</td></tr>';}).join("")+'</tbody></table>'+
     (function(){var E=actExpo(C);return '<div class="st" style="margin-top:26px">Exposición por clase de activo<small>cartera actual vs propuesta · balanceados descompuestos según su ficha</small></div>'+actBars(E.cls,{head:"Clase de activo"});})()+
-    '<div class="st" style="margin-top:30px">Propuesta vs cartera actual<small>dónde la propuesta mejora la cartera que tiene hoy</small></div>'+'<div class="actk">'+cards.map(function(c){return '<div class="'+(c[3]?'good':'')+'"><small>'+esc(c[0])+'</small><b>'+esc(c[1])+'</b><span>'+esc(c[2])+'</span></div>';}).join("")+'</div>'+
+    '<div class="st" style="margin-top:30px">Propuesta vs cartera actual<small>dónde la propuesta mejora la cartera que tiene hoy · puedes reemplazar cualquier valor con el lápiz</small></div>'+'<div class="actk">'+cards.map(function(c){return '<div class="'+(c[3]?'good':'')+'"><small>'+esc(c[0])+'</small><b>'+esc(c[1])+'</b><span>'+esc(c[2])+'</span></div>';}).join("")+'</div>'+
     '<table class="tact"><thead><tr><th>Criterio</th><th>Cartera actual</th><th>Propuesta</th><th>Diferencia</th><th></th></tr></thead><tbody>'+
-    C.R.map(function(r){return '<tr class="'+(r.win?'win':r.lose?'lose':'')+'"><td>'+esc(r[1])+'</td><td>'+esc(actFmt(r,r[2],0))+'</td><td><b>'+esc(actFmt(r,r[3],1))+'</b></td><td>'+esc(actDiff(r))+'</td><td>'+(r.win?'<span class="ok">✓ Propuesta</span>':r.lose?'<span class="ko">Cartera actual</span>':'')+'</td></tr>';}).join("")+'</tbody></table>';
+    C.R.map(function(r){return '<tr class="'+(r.win?'win':r.lose?'lose':'')+'"><td>'+esc(r[1])+'</td><td>'+aC(r,0)+'</td><td>'+aC(r,1)+'</td><td>'+esc(actDiff(r))+'</td><td>'+(r.win?'<span class="ok">✓ Propuesta</span>':r.lose?'<span class="ko">Cartera actual</span>':'')+'</td></tr>';}).join("")+'</tbody></table>';
 }
+function aedClose(){if(!AEDS)return;$("edp").style.display="none";AEDS=null;}
+function aedOpen(btn){
+  edClose();var md=btn.getAttribute("data-aed"),k=btn.getAttribute("data-k"),box=$("edp"),x=null,r=null,typ,lab,cur,head,ovr=false,note="";
+  if(md==="f"){x=ACTALL().filter(function(a){return a.key===btn.getAttribute("data-ak");})[0];if(!x)return;
+    typ=AFLD[k][1];lab=AFLD[k][0];head=x.n;ovr=!!(x.ed&&x.ed[k]);
+    cur=k==="w"?(+x.w||0)/100:actGet(x,k);
+    note=k==="w"?"Peso que el cliente tiene hoy en este fondo. Si los pesos no suman 100%, se normalizan para comparar.":"Solo cambia este fondo de la cartera actual de este prospecto.";}
+  else{var C=actCmp();if(!C)return;r=C.R.filter(function(z){return z[0]===k;})[0];if(!r)return;var sd=btn.getAttribute("data-s");
+    typ=r[5]==="y"?"y":"p";lab=r[1];head=sd==="a"?"Cartera actual":"Propuesta";
+    var o=(Q.actOv||{})[k]||{};ovr=(sd==="a"?o.a:o.p)!=null;cur=sd==="a"?r[2]:r[3];
+    note="Reemplaza el valor calculado solo en esta comparación y en sus láminas del PDF."+(sd==="p"?" Para cambiarlo en toda la propuesta, edita el dato del fondo en la tabla de fondos.":"");}
+  AEDS={md:md,k:k,x:x,s:md==="c"?btn.getAttribute("data-s"):null,typ:typ};
+  var val=cur==null||cur===""||(typeof cur==="number"&&isNaN(cur))?"":(typ==="p"?String(Math.round(cur*10000)/100).replace(".",","):typ==="y"?String(Math.round(cur*100)/100).replace(".",","):String(cur));
+  var fld;
+  if(typ==="c")fld='<select id="aeV">'+CLS.map(function(c){return '<option value="'+c.k+'"'+(c.k===cur?' selected':'')+'>'+esc(c.n)+'</option>';}).join("")+'</select>';
+  else if(typ==="r")fld='<select id="aeV"><option value="1"'+(x.reg?' selected':'')+'>Art. 107 LIR (fondo de inversión / con beneficio)</option><option value="0"'+(x.reg?'':' selected')+'>Art. 108 LIR / régimen general</option></select>';
+  else fld='<input id="aeV" type="text" inputmode="'+(typ==="t"?'text':'decimal')+'" value="'+esc(val)+'" placeholder="'+(k==="liq"?'Ej. T+1, T+10 corridos':k==="n"?'Nombre del fondo':typ==="y"?'Ej. 2,5':'Ej. 3,25')+'">'+(typ==="p"?'<em>%</em>':typ==="y"?'<em>años</em>':'');
+  box.innerHTML='<div class="edh"><span>'+esc(head)+'</span><b>'+esc(lab)+'</b></div>'+
+    '<label class="edf"><span>'+(k==="liq"?'Plazo de rescate':k==="n"?'Nombre':typ==="c"?'Clase':typ==="r"?'Régimen':'Valor')+'</span><div class="edin">'+fld+'</div></label>'+
+    '<div class="edn">'+note+'</div><div class="edmsg" id="aeMsg"></div>'+
+    '<div class="eda"><span></span><div>'+(ovr?'<button type="button" class="btn red" id="aeC">'+(md==="f"?'Restaurar ficha':'Usar calculado')+'</button>':'')+'<button type="button" class="btn" id="aeX">Cancelar</button><button type="button" class="btn solid" id="aeS">Guardar</button></div></div>';
+  var rc=btn.getBoundingClientRect(),bw=300;box.style.display="block";var bh=box.offsetHeight;
+  var px=Math.min(window.innerWidth-bw-12,Math.max(12,rc.left+rc.width/2-bw/2)),py=rc.bottom+8;if(py+bh>window.innerHeight-10)py=Math.max(10,rc.top-bh-8);
+  box.style.left=px+"px";box.style.top=py+"px";
+  var inp=$("aeV");try{inp.focus({preventScroll:true});}catch(e){inp.focus();}if(inp.select)inp.select();
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();aedSave();}if(e.key==="Escape")aedClose();});
+  $("aeS").addEventListener("click",aedSave);$("aeX").addEventListener("click",aedClose);
+  if($("aeC"))$("aeC").addEventListener("click",function(){aedApply(undefined);});
+}
+function aedSave(){if(!AEDS)return;var t=$("aeV").value,typ=AEDS.typ,k=AEDS.k,v;
+  if(typ==="t"){v=clean(t);if(!v){$("aeMsg").textContent=k==="liq"?"Escribe el plazo, por ejemplo T+1.":"Escribe el nombre.";return;}}
+  else if(typ==="c")v=t;else if(typ==="r")v=t==="1";
+  else{v=pnum(t);if(v===null){$("aeMsg").textContent="Ingresa un número, por ejemplo 3,25.";return;}
+    if(typ==="p"){v=v/100;if(Math.abs(v)>(k==="w"||k==="uf"||k==="l1"||k==="reg"?1.0000001:5)){$("aeMsg").textContent=k==="w"||k==="uf"||k==="l1"||k==="reg"?"Debe estar entre 0% y 100%.":"Revisa el valor: parece demasiado alto.";return;}if((k==="w"||k==="uf"||k==="tac"||k==="l1"||k==="reg")&&v<0){$("aeMsg").textContent="No puede ser negativo.";return;}}
+    if(typ==="y"&&(v<0||v>40)){$("aeMsg").textContent="Revisa la duración (años).";return;}
+    if(k==="w")v=Math.round(v*10000)/100;}
+  aedApply(v);}
+function aedApply(v){var s=AEDS;if(!s)return;
+  if(s.md==="f")actPut(s.x,s.k,v);
+  else{Q.actOv=Q.actOv||{};var o=Q.actOv[s.k]||{};if(v===undefined)delete o[s.s==="a"?"a":"p"];else o[s.s==="a"?"a":"p"]=v;
+    if(o.a==null&&o.p==null)delete Q.actOv[s.k];else Q.actOv[s.k]=o;}
+  aedClose();saveQ();try{renderQ();}catch(e){}updateAct();}
+var _edOpenA=edOpen;edOpen=function(b){if(b&&b.hasAttribute&&b.hasAttribute("data-aed")){aedOpen(b);return;}return _edOpenA.apply(this,arguments);};
+document.addEventListener("click",function(e){if(AEDS&&!(e.target.closest&&(e.target.closest("#edp")||e.target.closest("[data-aed]"))))aedClose();},true);
 (function(){var _r4=render;render=function(src){_r4(src);try{updateAct();}catch(e){}};try{updateAct();}catch(e){}})();
 
 /* ---------- láminas en la propuesta descargable (antes de Eficiencia Integral) ---------- */
