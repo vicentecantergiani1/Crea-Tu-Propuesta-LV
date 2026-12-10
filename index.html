@@ -2,6 +2,54 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+/* ===== Nube (Supabase): limpieza previa y aviso de cambios — debe correr antes que la app ===== */
+(function(){
+  var REF="ysscoodzytgivqpajhqy",uid=null;
+  try{var t=JSON.parse(localStorage.getItem("sb-"+REF+"-auth-token")||"null");uid=t&&t.user&&t.user.id||null;}catch(e){}
+  var last=null;try{last=localStorage.getItem("lvc_user");}catch(e){}
+  if(last&&(!uid||uid!==last)){
+    /* otro usuario o sin sesión: no dejar a la vista datos de otra persona en este navegador */
+    try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(lvwm_|lvc_)/.test(k))ks.push(k);}ks.forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+  }
+  if(!uid)document.documentElement.className+=" lvc-locked";
+  var _set=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);
+    if(this===window.localStorage&&k==="lvwm_prospectos_v1"&&window.__lvcOnWrite){try{window.__lvcOnWrite();}catch(e){}}};
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+#lvcLogin{position:fixed;inset:0;z-index:9999;display:none;background:#fff;font-family:var(--web);color:var(--navy)}
+html.lvc-locked #lvcLogin{display:flex}
+html.lvc-locked body{overflow:hidden}
+html.lvc-locked body>*:not(#lvcLogin){visibility:hidden}
+#lvcLogin .lb{flex:1.1;background:var(--navy);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:56px 64px;position:relative;overflow:hidden}
+#lvcLogin .lb:after{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--red)}
+#lvcLogin .lb img{height:46px;width:auto;align-self:flex-start}
+#lvcLogin .lb h1{font-size:40px;line-height:1.12;font-weight:800;margin:0 0 18px;letter-spacing:-.5px;max-width:520px}
+#lvcLogin .lb p{font-size:15px;line-height:1.6;color:rgba(255,255,255,.72);max-width:470px;margin:0}
+#lvcLogin .lb small{font-size:11.5px;color:rgba(255,255,255,.5);letter-spacing:.3px}
+#lvcLogin .lb .k{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:16px}
+#lvcLogin .lf{flex:1;display:flex;align-items:center;justify-content:center;padding:40px}
+#lvcLogin form{width:min(400px,100%)}
+#lvcLogin .tabs{display:flex;gap:26px;border-bottom:1px solid var(--lgrey);margin-bottom:26px}
+#lvcLogin .tabs button{background:none;border:none;font-family:var(--web);font-size:14px;font-weight:700;color:var(--mgrey);padding:0 0 12px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+#lvcLogin .tabs button.on{color:var(--navy);border-bottom-color:var(--red)}
+#lvcLogin h2{font-size:24px;font-weight:800;margin:0 0 6px}
+#lvcLogin .sub{font-size:13.5px;color:var(--dgrey);margin:0 0 22px;line-height:1.5}
+#lvcLogin label{display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--dgrey);margin:0 0 6px}
+#lvcLogin input{width:100%;height:46px;border:1.5px solid #D5DAE1;border-radius:8px;padding:0 14px;font-family:var(--web);font-size:15px;color:var(--navy);margin-bottom:16px;outline:none;background:#fff}
+#lvcLogin input:focus{border-color:var(--navy)}
+#lvcLogin .go{width:100%;height:48px;border:none;border-radius:999px;background:var(--red);color:#fff;font-family:var(--web);font-size:14.5px;font-weight:700;cursor:pointer;margin-top:4px}
+#lvcLogin .go:hover{background:#d2333d}#lvcLogin .go:disabled{opacity:.6;cursor:wait}
+#lvcLogin .lnk{background:none;border:none;color:var(--dgrey);font-family:var(--web);font-size:13px;cursor:pointer;padding:0;margin-top:16px;text-decoration:underline}
+#lvcLogin .msg{font-size:13.5px;line-height:1.5;border-radius:8px;padding:12px 14px;margin-bottom:16px;display:none}
+#lvcLogin .msg.err{display:block;background:#FCE9EA;color:#9F1D25}
+#lvcLogin .msg.ok{display:block;background:#E8F3EC;color:#1E6B3A}
+@media(max-width:860px){#lvcLogin .lb{display:none}}
+</style>
+
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LarrainVial Crea Tu Propuesta</title>
@@ -695,7 +743,7 @@ main .kpis.stuck .mxleg{font-size:10.5px}
     
     <li><a href="#pgFooter">Contacto</a></li>
   </ul>
-  <button class="ncta" id="nLogin" type="button" title="Inicio de sesión (próximamente)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.8 14c.7-2.7 2.7-4.1 5.2-4.1s4.5 1.4 5.2 4.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Iniciar sesión</button>
+  <button class="ncta" id="nLogin" type="button" title="Mi cuenta"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.8 14c.7-2.7 2.7-4.1 5.2-4.1s4.5 1.4 5.2 4.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Iniciar sesión</button>
   <button class="nburger" id="nBurger" aria-label="Menú">&#9776;</button>
 </div></nav>
 <header id="hero"><a id="top"></a>
@@ -2652,6 +2700,7 @@ function idbPut(k,v){return idb().then(function(db){if(!db)return;return new Pro
 function idbDel(k){return idb().then(function(db){if(!db)return;return new Promise(function(res){try{var tx=db.transaction("f","readwrite");tx.objectStore("f").delete(k);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}});});}
 function idbAll(){return idb().then(function(db){if(!db)return {};return new Promise(function(res){var out={};try{var rq=db.transaction("f","readonly").objectStore("f").openCursor();rq.onsuccess=function(){var c=rq.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};rq.onerror=function(){res(out);};}catch(e){res(out);}});});}
 function saveQ(){lsSet(QKEY,Q);}
+window.__lvFichas={get:function(k){return FBYTES[k]||null;},set:function(k,b){FBYTES[k]=b;if(fichaUrls[k]){URL.revokeObjectURL(fichaUrls[k]);delete fichaUrls[k];}return idbPut(k,b);},all:idbAll};try{window.__lvLogoW=LOGO_WHITE;}catch(e){}
 function saveU(){UNI.forEach(function(u){var f=FUNDS.filter(function(x){return x.key===u.key;})[0];if(f)u.w=f.w;});lsSet(UKEY,UNI);}
 
 /* ---------- lectura de fichas (pdf.js) ---------- */
@@ -3854,5 +3903,312 @@ function actCompare(D,C){
 
 })();
 </script>
+<div id="lvcLogin" role="dialog" aria-label="Iniciar sesión">
+  <div class="lb">
+    <img id="lvcLogo" alt="LarrainVial">
+    <div>
+      <div class="k">Gestión Patrimonial</div>
+      <h1>Crea Tu Propuesta</h1>
+      <p>Arma propuestas de inversión a partir de las fichas de los fondos, guárdalas en tu cuenta y compártelas con tu equipo.</p>
+    </div>
+    <small>Uso interno · Solo cuentas @larrainvial.com</small>
+  </div>
+  <div class="lf">
+    <form id="lvcForm" novalidate>
+      <div class="tabs"><button type="button" data-tab="in" class="on">Ingresar</button><button type="button" data-tab="up">Crear cuenta</button></div>
+      <h2 id="lvcH">Bienvenido</h2>
+      <p class="sub" id="lvcSub">Ingresa con tu correo de LarrainVial.</p>
+      <div class="msg" id="lvcMsg"></div>
+      <div data-show="up"><label for="lvcNom">Nombre y apellido</label><input id="lvcNom" autocomplete="name"></div>
+      <div data-show="in up rec"><label for="lvcEm">Correo</label><input id="lvcEm" type="email" autocomplete="username" placeholder="nombre@larrainvial.com"></div>
+      <div data-show="in up new"><label for="lvcPw">Contraseña</label><input id="lvcPw" type="password" autocomplete="current-password"></div>
+      <div data-show="up new"><label for="lvcPw2">Repite la contraseña</label><input id="lvcPw2" type="password" autocomplete="new-password"></div>
+      <button class="go" id="lvcGo" type="submit">Ingresar</button>
+      <div data-show="in"><button type="button" class="lnk" id="lvcForgot">¿Olvidaste tu contraseña?</button></div>
+      <div data-show="rec"><button type="button" class="lnk" id="lvcBack">Volver a ingresar</button></div>
+    </form>
+  </div>
+</div>
+<div id="lvcPill" aria-live="polite"></div>
+<div id="lvcMenu"><div class="mh"><b id="lvcMName"></b><span id="lvcMEmail"></span></div><button type="button" id="lvcOut">Cerrar sesión</button></div>
+<div id="lvcShare" role="dialog" aria-label="Compartir prospecto"><div class="sm">
+  <div class="sh"><span>Compartir</span><b id="lvcSName"></b><i></i><button type="button" class="sx" id="lvcSX" title="Cerrar">&#10005;</button></div>
+  <div class="sb">
+    <p class="sp">Comparte este prospecto con otro gestor que ya tenga cuenta. <b>Ver</b>: puede abrirlo, pero sus cambios no se guardan. <b>Editar</b>: sus cambios se guardan para ambos.</p>
+    <div class="sr"><input id="lvcSEm" type="email" placeholder="correo@larrainvial.com"><select id="lvcSRol"><option value="ver">Puede ver</option><option value="editar">Puede editar</option></select><button type="button" id="lvcSAdd">Compartir</button></div>
+    <div class="msg" id="lvcSMsg"></div>
+    <div id="lvcSList"></div>
+  </div>
+</div></div>
+<style>
+#lvcPill{position:fixed;left:18px;bottom:18px;z-index:70;font-family:var(--web);font-size:12px;font-weight:600;color:var(--dgrey);background:#fff;border:1px solid var(--lgrey);border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(20,26,36,.08);display:none;align-items:center;gap:8px}
+#lvcPill.on{display:inline-flex}#lvcPill i{width:8px;height:8px;border-radius:50%;background:#3A9B5C;display:inline-block}
+#lvcPill.busy i{background:#E0A526}#lvcPill.err i{background:var(--red)}#lvcPill.ro i{background:var(--mgrey)}
+#lvcMenu{position:fixed;z-index:80;display:none;background:#fff;border:1px solid var(--lgrey);border-radius:10px;box-shadow:0 18px 40px rgba(20,26,36,.18);min-width:240px;font-family:var(--web);overflow:hidden}
+#lvcMenu.on{display:block}#lvcMenu .mh{padding:14px 16px;border-bottom:1px solid var(--lgrey)}#lvcMenu .mh b{display:block;font-size:14px;color:var(--navy)}#lvcMenu .mh span{font-size:12px;color:var(--mgrey)}
+#lvcMenu button{display:block;width:100%;text-align:left;background:#fff;border:none;padding:12px 16px;font-family:var(--web);font-size:13px;font-weight:600;color:var(--navy);cursor:pointer}#lvcMenu button:hover{background:var(--box);color:var(--red)}
+#lvcShare{position:fixed;inset:0;z-index:90;display:none;align-items:flex-start;justify-content:center;background:rgba(20,26,36,.55);padding:90px 20px;overflow:auto}#lvcShare.on{display:flex}
+#lvcShare .sm{width:min(600px,100%);background:#fff;border-radius:12px;border-top:5px solid var(--red);box-shadow:0 30px 80px rgba(0,0,0,.35);font-family:var(--web);color:var(--navy)}
+#lvcShare .sh{display:flex;align-items:center;gap:14px;padding:20px 24px 14px;border-bottom:1px solid #E4E7EE}#lvcShare .sh span{font-size:11px;letter-spacing:3px;color:var(--red);font-weight:700;text-transform:uppercase}#lvcShare .sh b{font-size:18px;font-weight:800}#lvcShare .sh i{flex:1}
+#lvcShare .sx{border:none;background:transparent;font-size:22px;color:#8A93A6;cursor:pointer;width:36px;height:36px;border-radius:50%}#lvcShare .sx:hover{background:#F1F3F7}
+#lvcShare .sb{padding:18px 24px 24px}#lvcShare .sp{font-size:13px;line-height:1.55;color:var(--dgrey);margin:0 0 16px}
+#lvcShare .sr{display:flex;gap:8px}#lvcShare .sr input{flex:1;height:40px;border:1.5px solid #D5DAE1;border-radius:8px;padding:0 12px;font-family:var(--web);font-size:14px}
+#lvcShare select{height:40px;border:1.5px solid #D5DAE1;border-radius:8px;padding:0 8px;font-family:var(--web);font-size:13px;background:#fff;color:var(--navy)}
+#lvcShare .sr button{height:40px;border:none;border-radius:999px;background:var(--red);color:#fff;font-family:var(--web);font-weight:700;font-size:13px;padding:0 18px;cursor:pointer}
+#lvcShare .msg{font-size:13px;border-radius:8px;padding:10px 12px;margin-top:12px;display:none}#lvcShare .msg.err{display:block;background:#FCE9EA;color:#9F1D25}#lvcShare .msg.ok{display:block;background:#E8F3EC;color:#1E6B3A}
+#lvcSList{margin-top:18px}#lvcSList .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #EEF0F4;font-size:13.5px}#lvcSList .row div{flex:1}#lvcSList .row small{display:block;color:var(--mgrey);font-size:12px}
+#lvcSList .row button{border:1.5px solid #D5DAE1;background:#fff;color:#5B6573;border-radius:999px;height:32px;padding:0 12px;font-family:var(--web);font-size:12px;font-weight:600;cursor:pointer}#lvcSList .row button:hover{border-color:var(--red);color:var(--red)}
+#lvcSList .none{color:var(--mgrey);font-size:13px;padding:8px 0}
+#prosM .lvc-tag{display:inline-block;white-space:nowrap;margin-left:4px;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#5B6573;background:#EEF0F4;border-radius:999px;padding:1px 8px;vertical-align:1px}
+#prosM .lvc-tag.sh{color:#9F1D25;background:#FCE9EA}
+</style>
+<script>
+/* ===================== NUBE: sesión, sincronización y compartir (Supabase) ===================== */
+(function(){
+  var SB_URL="https://ysscoodzytgivqpajhqy.supabase.co",SB_KEY="sb_publishable_iW4P5hgeNKADkKs4BHolfQ_6TZXTssa";
+  var SITE=location.origin+location.pathname.replace(/index\.html$/,"");
+  var PKEY="lvwm_prospectos_v1",DOM="@larrainvial.com";
+  function $(i){return document.getElementById(i);}
+  function h(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function lg(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+  function ls(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  try{if(window.__lvLogoW)$("lvcLogo").src=window.__lvLogoW;}catch(e){}
+  if(!window.supabase||!window.supabase.createClient){
+    showMsg("err","No se pudo cargar el servicio de inicio de sesión. Revisa tu conexión a internet o si la red bloquea cdn.jsdelivr.net.");
+    document.documentElement.classList.add("lvc-locked");return;}
+  var sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  window.__lvcSB=sb;
+  var ME=null,MYP=null,META={},STARTED=false;
+  var MAP=lg("lvc_map",{}),SYN=lg("lvc_syn",{}),UPL=lg("lvc_upl",{});
+  function saveMeta(){ls("lvc_map",MAP);ls("lvc_syn",SYN);ls("lvc_upl",UPL);}
+
+  /* ---------- formulario de ingreso ---------- */
+  var MODE="in";
+  var TXT={in:["Bienvenido","Ingresa con tu correo de LarrainVial.","Ingresar"],
+    up:["Crear cuenta","Usa tu correo @larrainvial.com. Te llegará un correo para confirmarlo.","Crear cuenta"],
+    rec:["Recuperar contraseña","Te enviaremos un enlace para crear una contraseña nueva.","Enviar enlace"],
+    new:["Nueva contraseña","Escribe tu nueva contraseña (mínimo 8 caracteres).","Guardar contraseña"]};
+  function mode(m){MODE=m;var L=$("lvcLogin");L.setAttribute("data-m",m);
+    [].forEach.call(L.querySelectorAll("[data-show]"),function(el){el.style.display=el.getAttribute("data-show").split(" ").indexOf(m)>=0?"":"none";});
+    [].forEach.call(L.querySelectorAll("[data-tab]"),function(b){b.classList.toggle("on",b.getAttribute("data-tab")===m);});
+    $("lvcH").textContent=TXT[m][0];$("lvcSub").textContent=TXT[m][1];$("lvcGo").textContent=TXT[m][2];
+    $("lvcPw").autocomplete=m==="in"?"current-password":"new-password";showMsg("","");}
+  function showMsg(k,t){var m=$("lvcMsg");if(!m)return;m.className="msg"+(k?" "+k:"");m.textContent=t||"";}
+  function errTxt(e){var s=(e&&(e.message||e.error_description||e.msg))||String(e||"");
+    if(/invalid login/i.test(s))return "Correo o contraseña incorrectos.";
+    if(/not confirmed/i.test(s))return "Aún no confirmas tu correo. Revisa tu bandeja (y la carpeta de spam) y haz clic en el enlace.";
+    if(/already registered|already exists/i.test(s))return "Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.";
+    if(/database error|larrainvial/i.test(s))return "Solo se permiten correos @larrainvial.com.";
+    if(/rate limit|too many|security purposes/i.test(s))return "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.";
+    if(/password/i.test(s)&&/(6|8|short|weak)/i.test(s))return "La contraseña es muy débil: usa al menos 8 caracteres.";
+    if(/fetch|network/i.test(s))return "Sin conexión con el servidor. Revisa tu internet.";
+    return s;}
+  [].forEach.call(document.querySelectorAll("#lvcLogin [data-tab]"),function(b){b.addEventListener("click",function(){mode(b.getAttribute("data-tab"));});});
+  $("lvcForgot").addEventListener("click",function(){mode("rec");});
+  $("lvcBack").addEventListener("click",function(){mode("in");});
+  $("lvcForm").addEventListener("submit",function(e){e.preventDefault();
+    var em=$("lvcEm").value.trim().toLowerCase(),pw=$("lvcPw").value,pw2=$("lvcPw2").value,nom=$("lvcNom").value.trim(),go=$("lvcGo");
+    if(MODE!=="new"){if(!em){showMsg("err","Escribe tu correo.");return;}
+      if(em.slice(-DOM.length)!==DOM){showMsg("err","Usa tu correo "+DOM+".");return;}}
+    if(MODE==="up"&&!nom){showMsg("err","Escribe tu nombre.");return;}
+    if((MODE==="up"||MODE==="new")&&pw.length<8){showMsg("err","La contraseña debe tener al menos 8 caracteres.");return;}
+    if((MODE==="up"||MODE==="new")&&pw!==pw2){showMsg("err","Las contraseñas no coinciden.");return;}
+    if(MODE==="in"&&!pw){showMsg("err","Escribe tu contraseña.");return;}
+    go.disabled=true;showMsg("","");var p;
+    if(MODE==="in")p=sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){if(r.error)throw r.error;});
+    else if(MODE==="up")p=sb.auth.signUp({email:em,password:pw,options:{data:{nombre:nom},emailRedirectTo:SITE}}).then(function(r){if(r.error)throw r.error;
+        if(r.data&&r.data.user&&r.data.user.identities&&!r.data.user.identities.length)throw new Error("already registered");
+        if(!r.data.session){mode("in");$("lvcEm").value=em;showMsg("ok","Listo. Te enviamos un correo a "+em+" para confirmar tu cuenta. Después vuelve aquí e ingresa.");}});
+    else if(MODE==="rec")p=sb.auth.resetPasswordForEmail(em,{redirectTo:SITE}).then(function(r){if(r.error)throw r.error;
+        showMsg("ok","Si "+em+" tiene cuenta, te llegará un correo con el enlace para crear tu contraseña nueva.");});
+    else p=sb.auth.updateUser({password:pw}).then(function(r){if(r.error)throw r.error;
+        mode("in");showMsg("ok","Contraseña actualizada.");if(r.data&&r.data.user){if(STARTED)unlock();else start(r.data.user);}});
+    p.catch(function(er){showMsg("err",errTxt(er));}).then(function(){go.disabled=false;});});
+  mode("in");
+
+  function lock(){document.documentElement.classList.add("lvc-locked");}
+  function unlock(){document.documentElement.classList.remove("lvc-locked");}
+
+  /* ---------- botón de usuario en la barra superior ---------- */
+  var nb=$("nLogin");
+  function drawUser(){if(!nb)return;var nm=(MYP&&MYP.nombre)||(ME&&ME.email)||"";
+    var ic=nb.querySelector("svg");nb.textContent="";if(ic)nb.appendChild(ic);nb.appendChild(document.createTextNode(nm.split(" ")[0]||"Mi cuenta"));
+    nb.title="Sesión iniciada como "+(ME?ME.email:"");$("lvcMName").textContent=nm;$("lvcMEmail").textContent=ME?ME.email:"";}
+  if(nb)nb.addEventListener("click",function(e){e.stopPropagation();if(!ME){lock();return;}
+    var m=$("lvcMenu"),r=nb.getBoundingClientRect();m.style.top=(r.bottom+8)+"px";m.style.right=Math.max(12,innerWidth-r.right)+"px";m.classList.toggle("on");});
+  document.addEventListener("click",function(e){var m=$("lvcMenu");if(m.classList.contains("on")&&!m.contains(e.target))m.classList.remove("on");});
+  $("lvcOut").addEventListener("click",function(){$("lvcMenu").classList.remove("on");pill("busy","Cerrando sesión…");
+    flush().catch(function(){}).then(function(){
+      if(dirty()&&!confirm("Hay cambios que aún no se guardaron en la nube (sin conexión). Si cierras sesión ahora se perderán. ¿Cerrar igual?")){pill("err","Cambios sin guardar");return;}
+      return sb.auth.signOut().catch(function(){}).then(function(){
+        try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(lvwm_|lvc_)/.test(k))ks.push(k);}ks.forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+        location.reload();});});});
+
+  /* ---------- indicador de guardado ---------- */
+  var PT=null;
+  function pill(k,t){var p=$("lvcPill");p.className="on"+(k?" "+k:"");p.innerHTML="<i></i>"+h(t);clearTimeout(PT);}
+
+  /* ---------- sesión ---------- */
+  sb.auth.onAuthStateChange(function(ev,ses){
+    if(ev==="PASSWORD_RECOVERY"){lock();mode("new");return;}
+    if(ev==="SIGNED_IN"&&ses&&ses.user&&!STARTED&&MODE!=="new")start(ses.user);
+    if(ev==="SIGNED_OUT"){ME=null;STARTED=false;lock();}
+  });
+  sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;
+    if(s&&s.user){if(/type=recovery/.test(location.hash))return;start(s.user);}else lock();
+  }).catch(function(){lock();});
+
+  function start(user){if(STARTED&&ME&&ME.id===user.id)return;
+    var last=null;try{last=localStorage.getItem("lvc_user");}catch(e){}
+    if(last&&last!==user.id){location.reload();return;}
+    try{localStorage.setItem("lvc_user",user.id);}catch(e){}
+    STARTED=true;ME=user;unlock();drawUser();
+    if(location.hash&&/access_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search);
+    sb.from("perfiles").select("id,email,nombre,cargo,telefono").eq("id",user.id).maybeSingle().then(function(r){MYP=r.data||null;drawUser();});
+    pull();}
+
+  /* ---------- lista local de prospectos ---------- */
+  var QUIET=false;
+  function plist(){var v=lg(PKEY,[]);return Array.isArray(v)?v:[];}
+  function pwrite(l){QUIET=true;try{localStorage.setItem(PKEY,JSON.stringify(l));}catch(e){}QUIET=false;}
+  function sig(p){var o={};Object.keys(p).sort().forEach(function(k){if(k!=="ts"&&k!=="id")o[k]=p[k];});return JSON.stringify(o);}
+  function dirty(){var l=plist();if(l.some(function(p){var m=META[p.id];if(m&&!m.own&&m.rol!=="editar")return false;return SYN[p.id]!==sig(p);}))return true;
+    var ids={};l.forEach(function(p){ids[p.id]=1;});return Object.keys(MAP).some(function(k){return !ids[k];});}
+  function inv(){var o={};Object.keys(MAP).forEach(function(k){o[MAP[k]]=k;});return o;}
+  function refreshUI(){var n=plist().length,c=$("pCnt");if(c){c.textContent=n;c.style.display=n?"":"none";}
+    var M=$("prosM");if(M&&M.classList.contains("on")){var b=$("pOpen");if(b)b.click();}else decorate();}
+
+  /* ---------- traer desde la nube ---------- */
+  var LASTPULL=0,PULLING=null;
+  function pull(){if(!ME)return Promise.resolve();if(PULLING)return PULLING;
+    pill("busy","Sincronizando…");
+    PULLING=Promise.all([
+      sb.from("propuestas").select("id,dueno,cliente,datos,actualizada").order("actualizada",{ascending:false}),
+      sb.from("permisos").select("propuesta_id,usuario,rol")
+    ]).then(function(R){
+      if(R[0].error)throw R[0].error;var rows=R[0].data||[],perms=(R[1]&&R[1].data)||[];
+      var owners={};rows.forEach(function(r){if(r.dueno!==ME.id)owners[r.dueno]=1;});
+      var oid=Object.keys(owners);
+      return (oid.length?sb.from("perfiles").select("id,email,nombre").in("id",oid):Promise.resolve({data:[]})).then(function(P){
+        var pm={};(P.data||[]).forEach(function(x){pm[x.id]=x;});
+        var IV=inv(),local=plist(),byId={},out=[],seen={};META={};
+        local.forEach(function(p){byId[p.id]=p;});
+        rows.forEach(function(r){
+          var lid=IV[r.id]||r.id,own=r.dueno===ME.id,rol=own?"dueno":"ver";
+          perms.forEach(function(q){if(q.propuesta_id===r.id&&q.usuario===ME.id)rol=q.rol;});
+          META[lid]={uuid:r.id,own:own,rol:rol,owner:own?null:(pm[r.dueno]||{email:"otro gestor"})};
+          MAP[lid]=r.id;seen[lid]=1;
+          var lp=byId[lid],d=r.datos&&typeof r.datos==="object"?r.datos:{};
+          var cp={};Object.keys(d).forEach(function(k){cp[k]=d[k];});cp.id=lid;cp.name=cp.name||r.cliente;cp.ts=Date.parse(r.actualizada)||cp.ts||Date.now();
+          if(lp&&SYN[lid]!==undefined&&SYN[lid]!==sig(lp)&&(own||rol==="editar"))out.push(lp);   /* cambio local pendiente: se conserva y se sube */
+          else{out.push(cp);SYN[lid]=sig(cp);}
+        });
+        local.forEach(function(p){if(seen[p.id])return;
+          if(MAP[p.id]){delete MAP[p.id];delete SYN[p.id];return;}   /* se borró o dejó de compartirse en la nube */
+          out.push(p);});                                               /* nuevo en este navegador: se subirá */
+        Object.keys(MAP).forEach(function(k){if(!seen[k]&&!out.some(function(p){return p.id===k;})){delete MAP[k];delete SYN[k];}});
+        out.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+        pwrite(out);saveMeta();LASTPULL=Date.now();refreshUI();
+        pullFichas(out);
+      });
+    }).then(function(){PULLING=null;return push();},function(e){PULLING=null;pill("err","Sin conexión con la nube");if(window.console)console.warn("pull",e);});
+    return PULLING;}
+
+  /* ---------- subir a la nube ---------- */
+  var PT2=null,PUSHING=null,AGAIN=false;
+  window.__lvcOnWrite=function(){if(QUIET||!ME)return;clearTimeout(PT2);pill("busy","Guardando…");PT2=setTimeout(push,1200);};
+  function push(){if(!ME)return Promise.resolve();if(PUSHING){AGAIN=true;return PUSHING;}
+    var l=plist(),ids={},ro=false,jobs=[];
+    l.forEach(function(p){ids[p.id]=1;var s=sig(p),m=META[p.id];
+      if(SYN[p.id]===s)return;
+      if(m&&!m.own&&m.rol!=="editar"){ro=true;return;}
+      jobs.push(function(){var row={cliente:String(p.name||"Prospecto sin nombre").slice(0,200),datos:p};
+        if(!MAP[p.id]){var id=(crypto.randomUUID?crypto.randomUUID():uuid4());row.id=id;row.nombre="Prospecto";
+          return sb.from("propuestas").insert(row).then(function(r){if(r.error)throw r.error;
+            MAP[p.id]=id;META[p.id]={uuid:id,own:true,rol:"dueno"};SYN[p.id]=s;saveMeta();return upFichas(id,p);});}
+        return sb.from("propuestas").update(row).eq("id",MAP[p.id]).select("id").then(function(r){if(r.error)throw r.error;
+          if(!r.data||!r.data.length){if(m)m.lost=true;SYN[p.id]=s;saveMeta();return;}  /* sin permiso de edición */
+          SYN[p.id]=s;saveMeta();return upFichas(MAP[p.id],p);});});});
+    Object.keys(MAP).forEach(function(lid){if(ids[lid])return;var m=META[lid]||{own:true},u=MAP[lid];
+      jobs.push(function(){var q=m.own?sb.from("propuestas").delete().eq("id",u):sb.from("permisos").delete().eq("propuesta_id",u).eq("usuario",ME.id);
+        return q.then(function(r){if(r.error)throw r.error;
+          if(m.own)sb.storage.from("fichas").list(u).then(function(L){var f=(L.data||[]).map(function(x){return u+"/"+x.name;});if(f.length)sb.storage.from("fichas").remove(f);}).catch(function(){});
+          delete MAP[lid];delete SYN[lid];delete META[lid];delete UPL[u];saveMeta();});});});
+    if(!jobs.length){pill(ro?"ro":"",ro?"Prospecto compartido solo para ver: los cambios no se guardan":"Guardado en la nube");decorate();return Promise.resolve();}
+    pill("busy","Guardando…");
+    PUSHING=jobs.reduce(function(c,f){return c.then(f);},Promise.resolve()).then(function(){
+      PUSHING=null;pill(ro?"ro":"",ro?"Prospecto compartido solo para ver: los cambios no se guardan":"Guardado en la nube");decorate();
+      if(AGAIN){AGAIN=false;return push();}},function(e){PUSHING=null;AGAIN=false;pill("err","Sin conexión: se guardará al reconectar");if(window.console)console.warn("push",e);throw e;});
+    return PUSHING.catch(function(){});}
+  function flush(){clearTimeout(PT2);return (PUSHING||Promise.resolve()).then(push);}
+  function uuid4(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);});}
+  setInterval(function(){if(ME&&!PUSHING&&dirty())push();},30000);
+  addEventListener("online",function(){if(ME)push();});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&ME&&Date.now()-LASTPULL>60000&&!PUSHING)pull();});
+  addEventListener("beforeunload",function(e){if(ME&&dirty()){e.preventDefault();e.returnValue="";}});
+
+  /* ---------- fichas PDF ---------- */
+  function fpath(u,k){var hs=0;for(var i=0;i<k.length;i++){hs=(hs*31+k.charCodeAt(i))|0;}
+    return u+"/"+k.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_").slice(0,70)+"-"+(hs>>>0).toString(36)+".pdf";}
+  var FB=window.__lvFichas||{get:function(){return null;},set:function(){return Promise.resolve();},all:function(){return Promise.resolve({});}};
+  function bytesOf(k){var b=FB.get(k);if(b)return Promise.resolve(b);return FB.all().then(function(a){return a[k]||null;});}
+  function upFichas(u,p){var done=UPL[u]||(UPL[u]={});
+    return (p.UNI||[]).reduce(function(c,x){var k=x&&x.key;if(!k||done[k])return c;
+      return c.then(function(){return bytesOf(k).then(function(b){if(!b)return;
+        return sb.storage.from("fichas").upload(fpath(u,k),new Blob([b],{type:"application/pdf"}),{upsert:true,contentType:"application/pdf"}).then(function(r){
+          if(!r.error){done[k]=1;saveMeta();}else if(window.console)console.warn("ficha",k,r.error);});});});},Promise.resolve());}
+  function pullFichas(list){
+    FB.all().then(function(have){
+      var todo=[];list.forEach(function(p){var u=MAP[p.id];if(!u)return;(p.UNI||[]).forEach(function(x){if(x&&x.key&&!have[x.key]&&!FB.get(x.key)){have[x.key]=1;todo.push([u,x.key]);}});});
+      return todo.reduce(function(c,t){return c.then(function(){return sb.storage.from("fichas").download(fpath(t[0],t[1])).then(function(r){
+        if(r.error||!r.data)return;return r.data.arrayBuffer().then(function(buf){return FB.set(t[1],buf);});}).catch(function(){});});},Promise.resolve());
+    }).catch(function(){});}
+
+  /* ---------- lista de prospectos: etiquetas y botón Compartir ---------- */
+  function decorate(){var L=$("pList");if(!L)return;
+    [].forEach.call(L.querySelectorAll("tr[data-id]"),function(tr){var id=tr.getAttribute("data-id"),m=META[id],pa=tr.querySelector(".pa"),pn=tr.querySelector(".pn");
+      if(!pa||tr.getAttribute("data-lvc"))return;tr.setAttribute("data-lvc","1");
+      if(m&&!m.own){var nm=(m.owner&&(m.owner.nombre||m.owner.email))||"otro gestor";
+        if(pn)pn.insertAdjacentHTML("beforeend",'<small>De '+h(nm)+' <span class="lvc-tag sh">'+(m.rol==="editar"?"Puede editar":"Solo ver")+'</span></small>');
+        var d=pa.querySelector('[data-a="del"]');if(d){d.textContent="Quitar";d.title="Quitar de tu lista (el dueño la conserva)";}
+      }else{var b=document.createElement("button");b.type="button";b.className="pd";b.setAttribute("data-lvc","share");b.textContent="Compartir";b.title="Compartir con otro gestor";
+        var dup=pa.querySelector('[data-a="dup"]');pa.insertBefore(b,dup);
+        b.addEventListener("click",function(e){e.stopPropagation();share(id);});}});}
+  var PL=$("pList");if(PL&&window.MutationObserver)new MutationObserver(decorate).observe(PL,{childList:true});
+  var foot=document.querySelector("#prosM .pf span");if(foot)foot.textContent="Los prospectos se guardan automáticamente en tu cuenta, con su cuestionario, fichas y propuestas. Puedes abrirlos desde cualquier computador.";
+
+  /* ---------- compartir ---------- */
+  var SH=null;
+  function smsg(k,t){var m=$("lvcSMsg");m.className="msg"+(k?" "+k:"");m.textContent=t||"";}
+  function share(lid){var p=plist().filter(function(x){return x.id===lid;})[0];if(!p)return;
+    $("lvcSName").textContent=p.name||"Prospecto";$("lvcSEm").value="";smsg("","");$("lvcSList").innerHTML='<div class="none">Cargando…</div>';$("lvcShare").classList.add("on");
+    flush().then(function(){SH=MAP[lid];if(!SH){$("lvcSList").innerHTML="";smsg("err","Aún no se pudo guardar este prospecto en la nube. Revisa tu conexión e inténtalo de nuevo.");return;}
+      drawShares();setTimeout(function(){$("lvcSEm").focus();},50);});}
+  function drawShares(){if(!SH)return;
+    sb.from("permisos").select("usuario,rol").eq("propuesta_id",SH).then(function(r){var L=r.data||[];
+      if(!L.length){$("lvcSList").innerHTML='<div class="none">Todavía no lo compartes con nadie.</div>';return;}
+      return sb.from("perfiles").select("id,email,nombre").in("id",L.map(function(x){return x.usuario;})).then(function(P){var pm={};(P.data||[]).forEach(function(x){pm[x.id]=x;});
+        $("lvcSList").innerHTML=L.map(function(x){var u=pm[x.usuario]||{email:"(usuario)"};
+          return '<div class="row" data-u="'+h(x.usuario)+'"><div><b>'+h(u.nombre||u.email)+'</b><small>'+h(u.email)+'</small></div><select data-r><option value="ver"'+(x.rol==="ver"?" selected":"")+'>Puede ver</option><option value="editar"'+(x.rol==="editar"?" selected":"")+'>Puede editar</option></select><button type="button" data-x>Quitar acceso</button></div>';}).join("");});});}
+  $("lvcSAdd").addEventListener("click",function(){var em=$("lvcSEm").value.trim().toLowerCase(),rol=$("lvcSRol").value;
+    if(!SH)return;if(!em){smsg("err","Escribe el correo del gestor.");return;}
+    if(ME&&em===ME.email.toLowerCase()){smsg("err","Ese es tu propio correo.");return;}
+    smsg("","");sb.from("perfiles").select("id,email,nombre").eq("email",em).maybeSingle().then(function(r){
+      if(!r.data){smsg("err",em+" todavía no tiene cuenta. Pídele que entre a "+SITE+" y se registre; después podrás compartírselo.");return;}
+      return sb.from("permisos").upsert({propuesta_id:SH,usuario:r.data.id,rol:rol},{onConflict:"propuesta_id,usuario"}).then(function(x){if(x.error)throw x.error;
+        smsg("ok","Compartido con "+(r.data.nombre||em)+". Lo verá en su lista de prospectos.");$("lvcSEm").value="";drawShares();});
+    }).catch(function(e){smsg("err",errTxt(e));});});
+  $("lvcSEm").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("lvcSAdd").click();}});
+  $("lvcSList").addEventListener("change",function(e){if(!e.target.hasAttribute("data-r"))return;var u=e.target.closest(".row").getAttribute("data-u");
+    sb.from("permisos").update({rol:e.target.value}).eq("propuesta_id",SH).eq("usuario",u).then(function(r){smsg(r.error?"err":"ok",r.error?errTxt(r.error):"Permiso actualizado.");});});
+  $("lvcSList").addEventListener("click",function(e){if(!e.target.hasAttribute("data-x"))return;var u=e.target.closest(".row").getAttribute("data-u");
+    sb.from("permisos").delete().eq("propuesta_id",SH).eq("usuario",u).then(function(r){if(r.error)smsg("err",errTxt(r.error));else{smsg("ok","Acceso quitado.");drawShares();}});});
+  function closeShare(){$("lvcShare").classList.remove("on");SH=null;}
+  $("lvcSX").addEventListener("click",closeShare);
+  $("lvcShare").addEventListener("click",function(e){if(e.target===$("lvcShare"))closeShare();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("lvcShare").classList.contains("on")){e.stopPropagation();closeShare();}},true);
+})();
+</script>
+
 </body>
 </html>
